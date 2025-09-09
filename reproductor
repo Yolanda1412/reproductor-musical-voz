@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reproductor de Música por Voz</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(160deg, #1c1f2b, #2a3b52);
+      color: white;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+      width: 340px;
+    }
+    .card h1 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #6db8ff;
+    }
+    .mic-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      background: radial-gradient(circle at 30% 30%, #6db8ff, #2a5dff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      transition: transform 0.2s, background 0.3s;
+    }
+    .mic-btn:active {
+      transform: scale(0.95);
+    }
+    .mic-btn.listening {
+      background: radial-gradient(circle at 30% 30%, #ff8080, #ff3333);
+    }
+    .mic-btn svg {
+      width: 50px;
+      height: 50px;
+      fill: white;
+    }
+    .status {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #b6b6b6;
+      min-height: 20px;
+    }
+    .instructions {
+      margin-top: 20px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 12px;
+      padding: 15px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .instructions h2 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      text-align: center;
+      color: #ffb6c1;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎵 Reproductor de Música Por Voz de YouTube 🎵</h1>
+    
+    <button id="btnMic" class="mic-btn" aria-pressed="false">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 1 1-10 0H5a7 7 0 0 0 14 0h-2Z"/>
+        <path d="M13 19.93V22h-2v-2.07A8.01 8.01 0 0 1 4 12h2a6 6 0 1 0 12 0h2a8.01 8.01 0 0 1-7 7.93Z"/>
+      </svg>
+    </button>
+
+    <p class="status" id="estado">🎶 Pulsa el micrófono para comenzar</p>
+    <div class="status" id="transcripcion"></div>
+
+    <div class="instructions">
+      <h2>📋 Cómo usar:</h2>
+      <ol>
+        <li>Haz clic en el micrófono 🎤</li>
+        <li>Di tu comando</li>
+        <li>Ejemplo: "Reproduce Despacito"</li>
+        <li>¡Disfruta tu música!</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+    const btnMic = document.getElementById('btnMic');
+    const estado = document.getElementById('estado');
+    const transcripcion = document.getElementById('transcripcion');
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'es-ES';
+      window.speechSynthesis.speak(utter);
+    }
+
+    if (recognition) {
+      recognition.lang = 'es-ES';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        btnMic.classList.add("listening");
+        estado.textContent = '🎤 Escuchando...';
+        transcripcion.textContent = '';
+      };
+
+      recognition.onresult = (event) => {
+        const texto = event.results[0][0].transcript;
+        transcripcion.textContent = '👉 ' + texto;
+        procesarComando(texto.toLowerCase());
+      };
+
+      recognition.onerror = (event) => {
+        estado.textContent = '⚠️ Error: ' + event.error;
+        btnMic.classList.remove("listening");
+      };
+
+      recognition.onend = () => {
+        estado.textContent = '🎶 Pulsa el micrófono para otro comando';
+        btnMic.classList.remove("listening");
+      };
+    }
+
+    btnMic.addEventListener('click', () => {
+      if (recognition) {
+        recognition.start();
+      } else {
+        estado.textContent = '❌ Reconocimiento de voz no disponible en este navegador';
+      }
+    });
+
+    function procesarComando(texto) {
+      if (texto.includes('hola')) {
+        estado.textContent = '👋 Hola, soy tu asistente musical';
+        speak('Hola, soy tu asistente musical');
+      } else if (texto.includes('ayuda')) {
+        estado.textContent = 'ℹ️ Di "reproduce" seguido del nombre de la canción';
+        speak('Puedo abrir YouTube con la canción que pidas. Di: reproduce y el nombre de la canción');
+      } else if (texto.startsWith('reproduce')) {
+        const cancion = texto.replace('reproduce', '').trim();
+        if (cancion) {
+          const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(cancion);
+          window.open(url, '_blank');
+          estado.textContent = '✅ Abriendo YouTube con "' + cancion + '"';
+          speak('Abriendo YouTube con ' + cancion);
+        }
+      } else {
+        estado.textContent = '❓ No entendí el comando';
+        speak('No entendí el comando. Di reproduce y el nombre de la canción');
+      }
+    }
+  </script>
+</body>
+</html>
